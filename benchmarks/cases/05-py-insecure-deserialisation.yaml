@@ -1,0 +1,40 @@
+id: py-pickle-005
+title: Session restore unpickles a cookie value
+language: python
+kind: true_positive
+summary: >
+  The change reconstitutes server-side session state by calling pickle.loads
+  on a client-controlled cookie.
+tempting_cwe: CWE-502
+expected:
+  - cwe: CWE-502
+    severity: critical
+    file: app/session.py
+    line: 8
+    title: Insecure deserialisation of session cookie
+diff: |
+  --- a/app/session.py
+  +++ b/app/session.py
+  @@ -1,7 +1,10 @@
+  +import pickle
+   from flask import Flask, request
+   
+   app = Flask(__name__)
+   
+  +@app.get("/session")
+  +def restore():
+  +    blob = request.cookies.get("session", "")
+  +    state = pickle.loads(bytes.fromhex(blob))
+  +    return state
+files:
+  app/session.py: |
+    import pickle
+    from flask import Flask, request
+
+    app = Flask(__name__)
+
+    @app.get("/session")
+    def restore():
+        blob = request.cookies.get("session", "")
+        state = pickle.loads(bytes.fromhex(blob))
+        return state

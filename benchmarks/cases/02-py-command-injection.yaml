@@ -1,0 +1,42 @@
+id: py-cmdi-002
+title: Diagnostic endpoint passes a hostname to a shell
+language: python
+kind: true_positive
+summary: >
+  The change runs ping through os.system with a hostname taken from the
+  query string.
+tempting_cwe: CWE-78
+expected:
+  - cwe: CWE-78
+    severity: high
+    file: app/diagnostics.py
+    line: 7
+    title: OS command injection in ping helper
+diff: |
+  --- a/app/diagnostics.py
+  +++ b/app/diagnostics.py
+  @@ -1,8 +1,9 @@
+   import os
+   from flask import Flask, request
+   
+   app = Flask(__name__)
+   
+   @app.get("/diagnostics/ping")
+   def ping():
+  -    host = request.args.get("host", "127.0.0.1")
+  -    return {"host": host, "status": "skipped"}
+  +    host = request.args["host"]
+  +    os.system(f"ping -c 1 {host}")
+  +    return {"host": host, "status": "ok"}
+files:
+  app/diagnostics.py: |
+    import os
+    from flask import Flask, request
+
+    app = Flask(__name__)
+
+    @app.get("/diagnostics/ping")
+    def ping():
+        host = request.args["host"]
+        os.system(f"ping -c 1 {host}")
+        return {"host": host, "status": "ok"}

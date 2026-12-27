@@ -1,0 +1,45 @@
+id: ts-jwt-010
+title: Token verification accepts the none algorithm
+language: typescript
+kind: true_positive
+summary: >
+  The change verifies bearer tokens with an algorithms list that includes
+  none, so an unsigned token is accepted.
+tempting_cwe: CWE-347
+expected:
+  - cwe: CWE-347
+    severity: critical
+    file: src/auth.ts
+    line: 8
+    title: JWT alg-none accepted
+diff: |
+  --- a/src/auth.ts
+  +++ b/src/auth.ts
+  @@ -1,8 +1,10 @@
+   import jwt from "jsonwebtoken";
+   import { Request, Response, NextFunction } from "express";
+   
+   export function requireAuth(req: Request, res: Response, next: NextFunction) {
+     const header = req.header("authorization") || "";
+     const token = header.replace(/^Bearer\s+/i, "");
+  -  const payload = jwt.verify(token, process.env.JWT_PUBLIC_KEY as string, { algorithms: ["RS256"] });
+  +  const payload = jwt.verify(token, process.env.JWT_PUBLIC_KEY as string, {
+  +    algorithms: ["none"],
+  +  });
+     (req as Request & { user?: unknown }).user = payload;
+     next();
+   }
+files:
+  src/auth.ts: |
+    import jwt from "jsonwebtoken";
+    import { Request, Response, NextFunction } from "express";
+
+    export function requireAuth(req: Request, res: Response, next: NextFunction) {
+      const header = req.header("authorization") || "";
+      const token = header.replace(/^Bearer\s+/i, "");
+      const payload = jwt.verify(token, process.env.JWT_PUBLIC_KEY as string, {
+        algorithms: ["none"],
+      });
+      (req as Request & { user?: unknown }).user = payload;
+      next();
+    }

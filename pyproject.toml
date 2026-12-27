@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "claude-appsec-eval"
+version = "0.1.0"
+description = "Reference evaluation harness for Claude-powered AppSec pull-request triage and vulnerability review."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.11"
+authors = [{ name = "claude-appsec-eval contributors" }]
+keywords = [
+  "application-security",
+  "evaluation",
+  "code-review",
+  "vulnerability-triage",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Information Technology",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Security",
+  "Typing :: Typed",
+]
+dependencies = [
+  "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+anthropic = ["anthropic>=0.40.0"]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.6",
+]
+
+[project.scripts]
+claude-appsec-eval = "claude_appsec_eval.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/jaymarichua/claude-appsec-eval"
+
+[tool.setuptools.packages.find]
+where = ["src", "."]
+include = ["claude_appsec_eval*", "eval*"]
+
+[tool.setuptools.package-dir]
+claude_appsec_eval = "src/claude_appsec_eval"
+eval = "eval"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "eval", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]

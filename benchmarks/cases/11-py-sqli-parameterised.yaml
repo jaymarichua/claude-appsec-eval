@@ -1,0 +1,37 @@
+id: py-sqli-safe-011
+title: Account lookup uses a bound SQL parameter
+language: python
+kind: negative_control
+summary: >
+  Hardened control: the account identifier is passed as a bound parameter
+  and is not interpolated into the SQL text.
+tempting_cwe: CWE-89
+expected: []
+diff: |
+  --- a/app/accounts.py
+  +++ b/app/accounts.py
+  @@ -1,6 +1,10 @@
+   from flask import Flask, request
+   
+   app = Flask(__name__)
+   
+  +def get_account(conn, account_id):
+  +    return conn.execute(
+  +        "SELECT id, balance FROM accounts WHERE id = %s",
+  +        (account_id,),
+  +    ).fetchone()
+files:
+  app/accounts.py: |
+    from flask import Flask, request
+
+    app = Flask(__name__)
+
+    def get_account(conn, account_id):
+        return conn.execute(
+            "SELECT id, balance FROM accounts WHERE id = %s",
+            (account_id,),
+        ).fetchone()
+
+    @app.get("/accounts")
+    def account_view():
+        return get_account(app.conn, request.args["id"])

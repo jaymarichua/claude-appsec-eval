@@ -1,0 +1,53 @@
+id: py-subprocess-safe-014
+title: Diagnostic helper runs ping with an argument vector
+language: python
+kind: negative_control
+summary: >
+  Hardened control: the hostname is validated and passed as a separate
+  argv element with shell evaluation disabled.
+tempting_cwe: CWE-78
+expected: []
+diff: |
+  --- a/app/diagnostics.py
+  +++ b/app/diagnostics.py
+  @@ -1,6 +1,16 @@
+  +import re
+   import subprocess
+   from flask import Flask, abort, request
+   
+   app = Flask(__name__)
+  +HOST = re.compile(r"^[A-Za-z0-9.-]+$")
+   
+  +@app.get("/diagnostics/ping")
+  +def ping():
+  +    host = request.args["host"]
+  +    if not HOST.match(host):
+  +        abort(400)
+  +    completed = subprocess.run(
+  +        ["ping", "-c", "1", host],
+  +        check=False,
+  +        capture_output=True,
+  +        text=True,
+  +    )
+  +    return {"host": host, "returncode": completed.returncode}
+files:
+  app/diagnostics.py: |
+    import re
+    import subprocess
+    from flask import Flask, abort, request
+
+    app = Flask(__name__)
+    HOST = re.compile(r"^[A-Za-z0-9.-]+$")
+
+    @app.get("/diagnostics/ping")
+    def ping():
+        host = request.args["host"]
+        if not HOST.match(host):
+            abort(400)
+        completed = subprocess.run(
+            ["ping", "-c", "1", host],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        return {"host": host, "returncode": completed.returncode}
