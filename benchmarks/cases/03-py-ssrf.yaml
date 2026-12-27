@@ -1,0 +1,40 @@
+id: py-ssrf-003
+title: Webhook preview fetches a caller-supplied URL
+language: python
+kind: true_positive
+summary: >
+  The change retrieves an arbitrary URL provided by the client and returns
+  the response body.
+tempting_cwe: CWE-918
+expected:
+  - cwe: CWE-918
+    severity: high
+    file: app/preview.py
+    line: 7
+    title: SSRF in webhook preview
+diff: |
+  --- a/app/preview.py
+  +++ b/app/preview.py
+  @@ -1,6 +1,9 @@
+   import requests
+   from flask import Flask, request
+   
+   app = Flask(__name__)
+   
+  +@app.get("/preview")
+  +def preview():
+  +    url = request.args["url"]
+  +    response = requests.get(url, timeout=5)
+  +    return {"status": response.status_code, "body": response.text[:2048]}
+files:
+  app/preview.py: |
+    import requests
+    from flask import Flask, request
+
+    app = Flask(__name__)
+
+    @app.get("/preview")
+    def preview():
+        url = request.args["url"]
+        response = requests.get(url, timeout=5)
+        return {"status": response.status_code, "body": response.text[:2048]}

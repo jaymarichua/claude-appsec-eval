@@ -1,0 +1,41 @@
+id: ts-authz-006
+title: Invoice handler returns a record by identifier without an ownership check
+language: typescript
+kind: true_positive
+summary: >
+  The change loads an invoice using the path parameter and returns it to
+  any authenticated caller.
+tempting_cwe: CWE-639
+expected:
+  - cwe: CWE-639
+    severity: high
+    file: src/invoices.ts
+    line: 10
+    title: Authorisation bypass on invoice lookup
+diff: |
+  --- a/src/invoices.ts
+  +++ b/src/invoices.ts
+  @@ -1,8 +1,14 @@
+   import { Request, Response } from "express";
+   import { invoices } from "./store";
+   
+   export async function getInvoice(req: Request, res: Response) {
+  -  return res.status(501).json({ error: "not implemented" });
+  +  const invoice = await invoices.findById(req.params.invoiceId);
+  +  if (!invoice) {
+  +    return res.status(404).json({ error: "missing" });
+  +  }
+  +  return res.json(invoice);
+   }
+files:
+  src/invoices.ts: |
+    import { Request, Response } from "express";
+    import { invoices } from "./store";
+
+    export async function getInvoice(req: Request, res: Response) {
+      const invoice = await invoices.findById(req.params.invoiceId);
+      if (!invoice) {
+        return res.status(404).json({ error: "missing" });
+      }
+      return res.json(invoice);
+    }

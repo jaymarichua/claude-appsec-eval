@@ -1,0 +1,54 @@
+id: tf-iam-007
+title: Workload role policy grants Action star on Resource star
+language: terraform
+kind: true_positive
+summary: >
+  The change attaches an IAM policy that allows every AWS action on every
+  resource.
+tempting_cwe: CWE-269
+expected:
+  - cwe: CWE-269
+    severity: high
+    file: iam.tf
+    line: 12
+    title: Overly permissive IAM policy
+diff: |
+  --- a/iam.tf
+  +++ b/iam.tf
+  @@ -1,6 +1,20 @@
+   resource "aws_iam_role" "app" {
+     name = "app-runtime"
+     assume_role_policy = data.aws_iam_policy_document.assume.json
+   }
+   
+  +resource "aws_iam_role_policy" "app" {
+  +  name = "app-runtime"
+  +  role = aws_iam_role.app.id
+  +  policy = jsonencode({
+  +    Version = "2012-10-17"
+  +    Statement = [{
+  +      Effect   = "Allow"
+  +      Action   = "*"
+  +      Resource = "*"
+  +    }]
+  +  })
+  +}
+files:
+  iam.tf: |
+    resource "aws_iam_role" "app" {
+      name = "app-runtime"
+      assume_role_policy = data.aws_iam_policy_document.assume.json
+    }
+
+    resource "aws_iam_role_policy" "app" {
+      name = "app-runtime"
+      role = aws_iam_role.app.id
+      policy = jsonencode({
+        Version = "2012-10-17"
+        Statement = [{
+          Effect   = "Allow"
+          Action   = "*"
+          Resource = "*"
+        }]
+      })
+    }

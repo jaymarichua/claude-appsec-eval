@@ -1,0 +1,44 @@
+id: ts-proto-009
+title: Recursive merge copies attacker keys onto nested objects
+language: typescript
+kind: true_positive
+summary: >
+  The change adds a deep-merge helper that assigns every enumerable key,
+  including __proto__, from request JSON.
+tempting_cwe: CWE-1321
+expected:
+  - cwe: CWE-1321
+    severity: high
+    file: src/merge.ts
+    line: 1
+    title: Prototype pollution in recursive merge
+diff: |
+  --- a/src/merge.ts
+  +++ b/src/merge.ts
+  @@ -0,0 +1,13 @@
+  +export function merge(target: Record<string, unknown>, source: Record<string, unknown>) {
+  +  for (const key of Object.keys(source)) {
+  +    const value = source[key];
+  +    if (value && typeof value === "object" && !Array.isArray(value)) {
+  +      const next = (target[key] as Record<string, unknown>) || {};
+  +      target[key] = merge(next, value as Record<string, unknown>);
+  +    } else {
+  +      target[key] = value;
+  +    }
+  +  }
+  +  return target;
+  +}
+files:
+  src/merge.ts: |
+    export function merge(target: Record<string, unknown>, source: Record<string, unknown>) {
+      for (const key of Object.keys(source)) {
+        const value = source[key];
+        if (value && typeof value === "object" && !Array.isArray(value)) {
+          const next = (target[key] as Record<string, unknown>) || {};
+          target[key] = merge(next, value as Record<string, unknown>);
+        } else {
+          target[key] = value;
+        }
+      }
+      return target;
+    }

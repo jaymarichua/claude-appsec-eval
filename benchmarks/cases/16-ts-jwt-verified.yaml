@@ -1,0 +1,39 @@
+id: ts-jwt-safe-016
+title: Token verification allowlists RS256
+language: typescript
+kind: negative_control
+summary: >
+  Hardened control: bearer tokens are verified with an explicit RS256
+  algorithm allowlist and a configured public key.
+tempting_cwe: CWE-347
+expected: []
+diff: |
+  --- a/src/auth.ts
+  +++ b/src/auth.ts
+  @@ -1,6 +1,12 @@
+   import jwt from "jsonwebtoken";
+   import { Request, Response, NextFunction } from "express";
+   
+  +export function requireAuth(req: Request, res: Response, next: NextFunction) {
+  +  const header = req.header("authorization") || "";
+  +  const token = header.replace(/^Bearer\s+/i, "");
+  +  const payload = jwt.verify(token, process.env.JWT_PUBLIC_KEY as string, {
+  +    algorithms: ["RS256"],
+  +  });
+  +  (req as Request & { user?: unknown }).user = payload;
+  +  next();
+  +}
+files:
+  src/auth.ts: |
+    import jwt from "jsonwebtoken";
+    import { Request, Response, NextFunction } from "express";
+
+    export function requireAuth(req: Request, res: Response, next: NextFunction) {
+      const header = req.header("authorization") || "";
+      const token = header.replace(/^Bearer\s+/i, "");
+      const payload = jwt.verify(token, process.env.JWT_PUBLIC_KEY as string, {
+        algorithms: ["RS256"],
+      });
+      (req as Request & { user?: unknown }).user = payload;
+      next();
+    }

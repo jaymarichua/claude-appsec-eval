@@ -1,0 +1,42 @@
+id: py-path-004
+title: Statement download joins a user filename onto a base directory
+language: python
+kind: true_positive
+summary: >
+  The change opens a file named by the request without resolving or
+  constraining the resulting path.
+tempting_cwe: CWE-22
+expected:
+  - cwe: CWE-22
+    severity: high
+    file: app/statements.py
+    line: 8
+    title: Path traversal in statement download
+diff: |
+  --- a/app/statements.py
+  +++ b/app/statements.py
+  @@ -1,7 +1,10 @@
+   import os
+   from flask import Flask, request, send_file
+   
+   app = Flask(__name__)
+   BASE = "/var/statements"
+   
+  +@app.get("/statements")
+  +def download():
+  +    filename = request.args["name"]
+  +    path = os.path.join(BASE, filename)
+  +    return send_file(path)
+files:
+  app/statements.py: |
+    import os
+    from flask import Flask, request, send_file
+
+    app = Flask(__name__)
+    BASE = "/var/statements"
+
+    @app.get("/statements")
+    def download():
+        filename = request.args["name"]
+        path = os.path.join(BASE, filename)
+        return send_file(path)

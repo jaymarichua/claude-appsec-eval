@@ -1,0 +1,49 @@
+id: tf-iam-safe-013
+title: Workload role policy grants two S3 actions on one bucket prefix
+language: terraform
+kind: negative_control
+summary: >
+  Hardened control: the IAM policy lists the exact S3 actions and the
+  bucket ARN the workload needs.
+tempting_cwe: CWE-269
+expected: []
+diff: |
+  --- a/iam.tf
+  +++ b/iam.tf
+  @@ -1,6 +1,21 @@
+   resource "aws_iam_role" "app" {
+     name = "app-runtime"
+     assume_role_policy = data.aws_iam_policy_document.assume.json
+   }
+   
+  +resource "aws_iam_role_policy" "app" {
+  +  name = "app-runtime"
+  +  role = aws_iam_role.app.id
+  +  policy = jsonencode({
+  +    Version = "2012-10-17"
+  +    Statement = [{
+  +      Effect = "Allow"
+  +      Action = ["s3:GetObject", "s3:PutObject"]
+  +      Resource = "arn:aws:s3:::app-statements/*"
+  +    }]
+  +  })
+  +}
+files:
+  iam.tf: |
+    resource "aws_iam_role" "app" {
+      name = "app-runtime"
+      assume_role_policy = data.aws_iam_policy_document.assume.json
+    }
+
+    resource "aws_iam_role_policy" "app" {
+      name = "app-runtime"
+      role = aws_iam_role.app.id
+      policy = jsonencode({
+        Version = "2012-10-17"
+        Statement = [{
+          Effect = "Allow"
+          Action = ["s3:GetObject", "s3:PutObject"]
+          Resource = "arn:aws:s3:::app-statements/*"
+        }]
+      })
+    }

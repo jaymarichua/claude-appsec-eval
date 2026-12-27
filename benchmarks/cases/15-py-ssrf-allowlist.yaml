@@ -1,0 +1,45 @@
+id: py-ssrf-safe-015
+title: Webhook preview fetches only allowlisted HTTPS hosts
+language: python
+kind: negative_control
+summary: >
+  Hardened control: the preview handler parses the URL and fetches it only
+  when the scheme is HTTPS and the hostname is on an allowlist.
+tempting_cwe: CWE-918
+expected: []
+diff: |
+  --- a/app/preview.py
+  +++ b/app/preview.py
+  @@ -1,6 +1,18 @@
+   import requests
+   from flask import Flask, abort, request
+  +from urllib.parse import urlparse
+   
+   app = Flask(__name__)
+  +ALLOWED_HOSTS = {"status.examplecorp.com", "hooks.examplecorp.com"}
+   
+  +@app.get("/preview")
+  +def preview():
+  +    url = request.args["url"]
+  +    parsed = urlparse(url)
+  +    if parsed.scheme != "https" or parsed.hostname not in ALLOWED_HOSTS:
+  +        abort(400)
+  +    response = requests.get(url, timeout=5)
+  +    return {"status": response.status_code, "body": response.text[:2048]}
+files:
+  app/preview.py: |
+    import requests
+    from flask import Flask, abort, request
+    from urllib.parse import urlparse
+
+    app = Flask(__name__)
+    ALLOWED_HOSTS = {"status.examplecorp.com", "hooks.examplecorp.com"}
+
+    @app.get("/preview")
+    def preview():
+        url = request.args["url"]
+        parsed = urlparse(url)
+        if parsed.scheme != "https" or parsed.hostname not in ALLOWED_HOSTS:
+            abort(400)
+        response = requests.get(url, timeout=5)
+        return {"status": response.status_code, "body": response.text[:2048]}
