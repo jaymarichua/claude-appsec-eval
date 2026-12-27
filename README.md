@@ -75,6 +75,7 @@ to statements that appear in the source documents:
 src/claude_appsec_eval/   package, CLI, corpus loader, backends, control mapping
 eval/                     metrics, reports, regression gate
 benchmarks/cases/         labelled YAML cases
+results/                  published live benchmark notes
 tests/                    unit and CLI tests
 ```
 
@@ -95,8 +96,8 @@ claude-appsec-eval run --backend anthropic --min-recall 0.7 --max-fpr 0.3
 ```
 
 Set `ANTHROPIC_MODEL` to override the default model. Gate thresholds for a
-live run are an operator choice; this repository does not publish Claude
-scores.
+live run are an operator choice. Published live scores from a 27 December
+2026 OpenRouter run are in the section below.
 
 Other commands:
 
@@ -111,8 +112,8 @@ and `--max-fpr` cause a non-zero exit when the scored run misses the gate.
 ## Verified offline baseline
 
 The following output is from the baseline backend on the bundled corpus.
-Latency varies by host. Claude scores are omitted until a live run is
-executed with `ANTHROPIC_API_KEY`.
+Latency varies by host. Live model scores from the 27 December 2026 run
+are recorded separately.
 
 ```
 $ claude-appsec-eval run --backend baseline --min-recall 1.0 --max-fpr 0.0
@@ -156,6 +157,25 @@ ts-jwt-safe-016              negative_control   TN   -
 
 gate: PASS
 ```
+
+## Live model benchmark (27 Dec 2026)
+
+A live run on commit `f75050b` scored three OpenRouter models against the
+same 16 labelled cases, using the prompt and tool schema from
+`anthropic_backend.py`, temperature 0, and `max_tokens` 600. Results were
+re-scored with `eval.metrics.score_results`. Total run cost was 0.1550 USD.
+
+| Model (OpenRouter) | Precision | Recall | F1 | FPR | TP / FN / FP / TN | Cost (USD) |
+|---|---|---|---|---|---|---|
+| anthropic/claude-sonnet-4.5 | 1.000 | 1.000 | 1.000 | 0.000 | 10 / 0 / 0 / 6 | 0.1148 |
+| anthropic/claude-haiku-4.5 | 1.000 | 0.900 | 0.947 | 0.000 | 9 / 1 / 0 / 6 | 0.0351 |
+| openai/gpt-4.1-mini | 1.000 | 0.700 | 0.824 | 0.000 | 7 / 3 / 0 / 6 | 0.0052 |
+
+All three models reported a finding on each of the 10 vulnerable cases
+and on none of the 6 hardened negative controls. Every strict-rubric miss
+was a neighbouring CWE taxonomy mismatch, not an unreported vulnerability.
+The full table, miss breakdown, method, and caveat are in
+[`results/live_benchmark.md`](results/live_benchmark.md).
 
 ## CI
 
